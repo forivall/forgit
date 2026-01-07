@@ -215,3 +215,9 @@ if [[ -z "$FORGIT_NO_ALIASES" ]]; then
     builtin alias "${forgit_blame}"='forgit::blame'
 
 fi
+
+if [[ -z "$FORGIT_NO_COMPLETIONS" ]]; then
+    fpath+=($FORGIT_INSTALL_DIR/completions)
+    autoload -U _git-forgit
+    source $FORGIT_INSTALL_DIR/completions/_git-forgit
+fi
