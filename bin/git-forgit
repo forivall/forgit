@@ -29,6 +29,8 @@ $FZF_DEFAULT_OPTS
 $FORGIT_FZF_DEFAULT_OPTS
 "
 
+shopt -s expand_aliases
+alias forgit_print_status="${FORGIT_STATUS_COMMAND-"git status --short"}"
 _forgit_warn() { printf "%b[Warn]%b %s\n" '\e[0;33m' '\e[0m' "$@" >&2; }
 _forgit_info() { printf "%b[Info]%b %s\n" '\e[0;32m' '\e[0m' "$@" >&2; }
 _forgit_inside_work_tree() { git rev-parse --is-inside-work-tree >/dev/null; }
@@ -460,7 +462,7 @@ _forgit_add() {
     _forgit_inside_work_tree || return 1
     local changed unmerged untracked files opts show_untracked
     # Add files if passed as arguments
-    _forgit_contains_non_flags "$@" && { _forgit_git_add "$@" && git status -s; return $?; }
+    _forgit_contains_non_flags "$@" && { _forgit_git_add "$@" && forgit_print_status; return $?; }
 
     changed=$(git config --get-color color.status.changed red)
     unmerged=$(git config --get-color color.status.unmerged red)
@@ -481,7 +483,7 @@ _forgit_add() {
         sed -E 's/^(..[^[:space:]]*)[[:space:]]+(.*)$/[\1]  \2/' |
         FZF_DEFAULT_OPTS="$opts" fzf |
         _forgit_get_single_file_from_add_line)
-    [[ "${#files[@]}" -gt 0 ]] && _forgit_git_add "$@" "${files[@]}" && git status -s && return
+    [[ "${#files[@]}" -gt 0 ]] && _forgit_git_add "$@" "${files[@]}" && forgit_print_status && return
     echo 'Nothing to add.'
 }
 
@@ -500,7 +502,7 @@ _forgit_git_reset_head() {
 _forgit_reset_head() {
     _forgit_inside_work_tree || return 1
     local files opts rootdir
-    [[ $# -ne 0 ]] && { _forgit_git_reset_head "$@" && git status --short; return $?; }
+    [[ $# -ne 0 ]] && { _forgit_git_reset_head "$@" && forgit_print_status; return $?; }
     rootdir=$(git rev-parse --show-toplevel)
     opts="
         $FORGIT_FZF_DEFAULT_OPTS
@@ -519,7 +521,7 @@ _forgit_reset_head() {
     for file in "${files[@]}"; do
         _forgit_git_reset_head "$rootdir/$file"
     done
-    git status --short
+    forgit_print_status
 }
 
 _forgit_stash_show_preview() {
@@ -636,7 +638,7 @@ _forgit_clean() {
     _forgit_clean_git_opts=()
     _forgit_parse_array _forgit_clean_git_opts "$FORGIT_CLEAN_GIT_OPTS"
     files=$(_forgit_clean_select_files "$@")
-    [[ -n "$files" ]] && echo "$files" | tr '\n' '\0' | xargs -0 -I% git clean "${_forgit_clean_git_opts[@]}" -xdff '%' && git status --short && return
+    [[ -n "$files" ]] && echo "$files" | tr '\n' '\0' | xargs -0 -I% git clean "${_forgit_clean_git_opts[@]}" -xdff '%' && forgit_print_status && return
     echo 'Nothing to clean.'
 }
 
@@ -880,7 +882,7 @@ _forgit_checkout_branch() {
             git switch -c "$@"
         fi
         checkout_status=$?
-        git status --short
+        forgit_print_status
         return $checkout_status
     fi
 
@@ -926,7 +928,7 @@ _forgit_switch_branch() {
             git switch -c "$@"
         fi
         checkout_status=$?
-        git status --short
+        forgit_print_status
         return $checkout_status
     fi
 
